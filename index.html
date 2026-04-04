@@ -47,8 +47,10 @@
       right: 10px;
       background: red;
       color: white;
-      padding: 10px;
+      padding: 12px;
+      font-weight: bold;
       text-decoration: none;
+      border-radius: 5px;
     }
 
     #gameOverBox {
@@ -58,9 +60,15 @@
       left: 50%;
       transform: translate(-50%, -50%);
       background: black;
-      padding: 20px;
+      padding: 25px;
       border: 2px solid cyan;
       text-align: center;
+    }
+
+    #gameOverBox a {
+      color: yellow;
+      font-size: 18px;
+      text-decoration: none;
     }
   </style>
 </head>
@@ -71,15 +79,20 @@
 <div id="player"></div>
 
 <a id="promoBtn" href="https://aiwithvanshika07.github.io/futurewithai-/" target="_blank">
-  🔐 Spy Tools
+💰 Earn with AI
 </a>
 
 <div id="gameOverBox">
   <h2>Mission Failed ❌</h2>
   <p id="finalScore"></p>
+
+  <h3>🎯 Want to Earn Online?</h3>
+  <p>Get Secret AI Tools & Start Earning 💰</p>
+
   <a href="https://aiwithvanshika07.github.io/futurewithai-/" target="_blank">
-    🚀 Unlock Secret AI Tools
+👉 CLICK HERE TO START
   </a>
+
   <br><br>
   <button onclick="restartGame()">Restart</button>
 </div>
@@ -123,7 +136,7 @@ setInterval(spawnEnemy, 1000);
 
 function gameLoop() {
   bullets.forEach((b, bi) => {
-    b.style.top = b.offsetTop - 5 + "px";
+    b.style.top = b.offsetTop - 6 + "px";
 
     enemies.forEach((e, ei) => {
       if (
@@ -160,6 +173,11 @@ function gameOver() {
   document.getElementById("gameOverBox").style.display = "block";
   document.getElementById("finalScore").innerText = "Score: " + score;
 }
+
+// 🔥 Mid-game promotion popup (10 sec बाद)
+setTimeout(() => {
+  alert("🔥 Want to Earn Money? Click on 'Earn with AI' button!");
+}, 10000);
 
 function restartGame() {
   location.reload();

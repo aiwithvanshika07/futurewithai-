@@ -3,107 +3,169 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tanu AI Platform</title>
+<title>Shadow Spy Mission</title>
 
 <style>
-body{
-margin:0;
-font-family:Arial;
-background:linear-gradient(135deg,#0f172a,#1e293b);
-color:white;
-text-align:center;
+body {
+  margin: 0;
+  background: black;
+  color: #00ffcc;
+  font-family: Arial;
+  overflow: hidden;
 }
 
-header{
-padding:20px;
-font-size:26px;
-font-weight:bold;
+#gameArea {
+  width: 100vw;
+  height: 100vh;
+  position: relative;
 }
 
-.hero{
-padding:60px 20px;
+.player, .enemy {
+  width: 40px;
+  height: 40px;
+  position: absolute;
 }
 
-.hero h1{
-font-size:34px;
-margin-bottom:10px;
+.player {
+  background: lime;
+  bottom: 20px;
+  left: 50%;
 }
 
-.hero p{
-font-size:18px;
-opacity:0.8;
+.enemy {
+  background: red;
+  top: 0;
 }
 
-.btn{
-display:inline-block;
-margin-top:20px;
-padding:12px 25px;
-background:#22c55e;
-color:white;
-border-radius:8px;
-text-decoration:none;
-font-weight:bold;
+#score {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  font-size: 20px;
 }
 
-.container{
-padding:20px;
+#mission {
+  position: absolute;
+  top: 40px;
+  left: 10px;
+  font-size: 14px;
 }
 
-.card{
-background:#1e293b;
-margin:15px;
-padding:20px;
-border-radius:12px;
-box-shadow:0 0 10px rgba(0,0,0,0.3);
-}
-
-h2{
-margin-bottom:10px;
+#promo {
+  position: absolute;
+  bottom: 20px;
+  left: 20px;
+  background: rgba(0,0,0,0.7);
+  padding: 10px;
+  border: 1px solid #00ffcc;
 }
 </style>
 </head>
 
 <body>
 
-<header>🚀 AI Learning by Tanu</header>
+<div id="gameArea">
+  <div id="score">Score: 0</div>
+  <div id="mission">Mission: Survive & Destroy Enemies</div>
+  <div id="promo">Visit: https://aiwithvanshika07.github.io/futurewithai-/</div>
 
-<div class="hero">
-<h1>Build Your Future with AI</h1>
-<p>Learn Websites, Apps & Earning with AI</p>
-
-<a class="btn" href="https://wa.me/917688970985">Join on WhatsApp</a>
+  <div class="player" id="player"></div>
 </div>
 
-<div class="container">
+<audio id="shootSound" src="https://www.soundjay.com/button/beep-07.wav"></audio>
+<audio id="hitSound" src="https://www.soundjay.com/button/beep-10.wav"></audio>
 
-<div class="card">
-<h2>💻 Website Development</h2>
-<p>I create modern and mobile-friendly websites</p>
-</div>
+<script>
+let player = document.getElementById("player");
+let gameArea = document.getElementById("gameArea");
+let scoreDisplay = document.getElementById("score");
 
-<div class="card">
-<h2>🎮 Game / App Development</h2>
-<p>I build simple games and apps using JavaScript</p>
-</div>
+let score = 0;
+let playerX = window.innerWidth / 2;
 
-<div class="card">
-<h2>🤖 AI Skills</h2>
-<p>Learn how to use AI tools like ChatGPT for real work</p>
-</div>
+document.addEventListener("touchmove", (e) => {
+  playerX = e.touches[0].clientX;
+  player.style.left = playerX + "px";
+});
 
-<div class="card">
-<h2>💸 My Services</h2>
+document.addEventListener("mousemove", (e) => {
+  playerX = e.clientX;
+  player.style.left = playerX + "px";
+});
 
-<p>✔ Website creation</p>
-<p>✔ Game & app projects</p>
-<p>✔ AI based work</p>
+// SHOOT BULLET
+document.addEventListener("click", () => {
+  let bullet = document.createElement("div");
+  bullet.style.width = "5px";
+  bullet.style.height = "15px";
+  bullet.style.background = "yellow";
+  bullet.style.position = "absolute";
+  bullet.style.left = player.offsetLeft + 18 + "px";
+  bullet.style.bottom = "60px";
 
-<h3>Starting Price: ₹299</h3>
+  gameArea.appendChild(bullet);
 
-<a class="btn" href="https://wa.me/917688970985">Contact Me</a>
-</div>
+  document.getElementById("shootSound").play();
 
-</div>
+  let interval = setInterval(() => {
+    bullet.style.bottom = (parseInt(bullet.style.bottom) + 10) + "px";
+
+    let enemies = document.querySelectorAll(".enemy");
+
+    enemies.forEach(enemy => {
+      if (bullet.offsetTop < enemy.offsetTop + 40 &&
+          bullet.offsetLeft > enemy.offsetLeft &&
+          bullet.offsetLeft < enemy.offsetLeft + 40) {
+
+        enemy.remove();
+        bullet.remove();
+        score += 10;
+        scoreDisplay.innerText = "Score: " + score;
+        document.getElementById("hitSound").play();
+        clearInterval(interval);
+      }
+    });
+
+    if (bullet.offsetTop < 0) {
+      bullet.remove();
+      clearInterval(interval);
+    }
+
+  }, 30);
+});
+
+// ENEMY SPAWN (AI effect)
+function spawnEnemy() {
+  let enemy = document.createElement("div");
+  enemy.classList.add("enemy");
+  enemy.style.left = Math.random() * window.innerWidth + "px";
+
+  gameArea.appendChild(enemy);
+
+  let speed = 2 + Math.random() * 3;
+
+  let move = setInterval(() => {
+    enemy.style.top = (enemy.offsetTop + speed) + "px";
+
+    // AI: follow player slightly
+    if (enemy.offsetLeft < player.offsetLeft) {
+      enemy.style.left = (enemy.offsetLeft + 1) + "px";
+    } else {
+      enemy.style.left = (enemy.offsetLeft - 1) + "px";
+    }
+
+    // GAME OVER
+    if (enemy.offsetTop > window.innerHeight) {
+      alert("Mission Failed! Score: " + score);
+      location.reload();
+    }
+
+  }, 30);
+}
+
+setInterval(spawnEnemy, 1500);
+
+</script>
 
 </body>
 </html>

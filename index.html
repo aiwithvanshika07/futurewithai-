@@ -1,203 +1,171 @@
 <!DOCTYPE html>
 <html>
-
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Shadow Spy Mission</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shadow Spy Mission</title>
 
-  <!-- 🔥 PWA Setup -->
-  <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#000000">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
 
-  <style>
-    body {
-      margin: 0;
-      background: black;
-      color: cyan;
-      font-family: Arial;
-      overflow: hidden;
-    }
+<style>
+body {
+  margin: 0;
+  background: black;
+  color: cyan;
+  font-family: Arial;
+  overflow: hidden;
+}
 
-    #player {
-      width: 40px;
-      height: 40px;
-      background: cyan;
-      position: absolute;
-      bottom: 20px;
-      left: 50%;
-    }
+#player {
+  width: 40px;
+  height: 40px;
+  background: cyan;
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+}
 
-    .enemy {
-      width: 30px;
-      height: 30px;
-      background: red;
-      position: absolute;
-    }
+.enemy {
+  width: 30px;
+  height: 30px;
+  background: red;
+  position: absolute;
+}
 
-    .bullet {
-      width: 5px;
-      height: 10px;
-      background: yellow;
-      position: absolute;
-    }
+#score {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  font-size: 20px;
+}
 
-    #score {
-      position: fixed;
-      top: 10px;
-      left: 10px;
-      font-size: 20px;
-    }
-
-    #promoBtn {
-      position: fixed;
-      bottom: 10px;
-      right: 10px;
-      background: red;
-      color: white;
-      padding: 12px;
-      font-weight: bold;
-      text-decoration: none;
-      border-radius: 5px;
-    }
-
-    #gameOverBox {
-      display: none;
-      position: fixed;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      background: black;
-      padding: 25px;
-      border: 2px solid cyan;
-      text-align: center;
-    }
-
-    #gameOverBox a {
-      color: yellow;
-      font-size: 18px;
-      text-decoration: none;
-    }
-  </style>
+#gameOver {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border: 2px solid cyan;
+  padding: 20px;
+  display: none;
+  text-align: center;
+}
+</style>
 </head>
 
 <body>
 
 <div id="score">Score: 0</div>
 <div id="player"></div>
-
-<a id="promoBtn" href="https://aiwithvanshika07.github.io/futurewithai-/" target="_blank">
-💰 Earn with AI
-</a>
-
-<div id="gameOverBox">
+<div id="gameOver">
   <h2>Mission Failed ❌</h2>
   <p id="finalScore"></p>
-
-  <h3>🎯 Want to Earn Online?</h3>
+  <p>🎯 Want to Earn Online?</p>
   <p>Get Secret AI Tools & Start Earning 💰</p>
-
-  <a href="https://aiwithvanshika07.github.io/futurewithai-/" target="_blank">
-👉 CLICK HERE TO START
-  </a>
-
-  <br><br>
+  <button onclick="openSite()">👉 CLICK HERE</button><br><br>
   <button onclick="restartGame()">Restart</button>
 </div>
 
-<audio id="shootSound" src="https://www.soundjay.com/button/sounds/button-16.mp3"></audio>
-<audio id="hitSound" src="https://www.soundjay.com/button/sounds/button-10.mp3"></audio>
+<!-- 🔥 Earn Button -->
+<button id="earnBtn" style="
+position: fixed;
+bottom: 20px;
+right: 20px;
+padding: 12px 20px;
+background: red;
+color: white;
+border: none;
+border-radius: 10px;
+font-size: 16px;
+z-index: 9999;
+cursor: pointer;">
+💰 Earn with AI
+</button>
 
 <script>
 let player = document.getElementById("player");
-let score = 0;
-let enemies = [];
-let bullets = [];
+let scoreEl = document.getElementById("score");
+let gameOverBox = document.getElementById("gameOver");
+let finalScore = document.getElementById("finalScore");
 
-document.addEventListener("mousemove", (e) => {
-  player.style.left = e.clientX + "px";
+let score = 0;
+let gameRunning = true;
+
+// Player move
+document.addEventListener("touchmove", (e) => {
+  let x = e.touches[0].clientX;
+  player.style.left = x + "px";
 });
 
-document.addEventListener("click", shoot);
-
-function shoot() {
-  let bullet = document.createElement("div");
-  bullet.classList.add("bullet");
-  bullet.style.left = player.offsetLeft + 18 + "px";
-  bullet.style.top = player.offsetTop + "px";
-  document.body.appendChild(bullet);
-  bullets.push(bullet);
-
-  document.getElementById("shootSound").play();
-}
-
+// Enemy spawn
 function spawnEnemy() {
+  if (!gameRunning) return;
+
   let enemy = document.createElement("div");
   enemy.classList.add("enemy");
   enemy.style.left = Math.random() * window.innerWidth + "px";
   enemy.style.top = "0px";
   document.body.appendChild(enemy);
-  enemies.push(enemy);
+
+  let fall = setInterval(() => {
+    if (!gameRunning) {
+      clearInterval(fall);
+      enemy.remove();
+      return;
+    }
+
+    enemy.style.top = enemy.offsetTop + 5 + "px";
+
+    // Collision
+    if (
+      enemy.offsetTop > window.innerHeight - 60 &&
+      Math.abs(enemy.offsetLeft - player.offsetLeft) < 40
+    ) {
+      gameOver();
+    }
+
+    // Score
+    if (enemy.offsetTop > window.innerHeight) {
+      score++;
+      scoreEl.innerText = "Score: " + score;
+      enemy.remove();
+      clearInterval(fall);
+    }
+  }, 30);
 }
 
 setInterval(spawnEnemy, 1000);
 
-function gameLoop() {
-  bullets.forEach((b, bi) => {
-    b.style.top = b.offsetTop - 6 + "px";
-
-    enemies.forEach((e, ei) => {
-      if (
-        b.offsetTop < e.offsetTop + 30 &&
-        b.offsetLeft < e.offsetLeft + 30 &&
-        b.offsetLeft + 5 > e.offsetLeft
-      ) {
-        e.remove();
-        b.remove();
-        enemies.splice(ei, 1);
-        bullets.splice(bi, 1);
-
-        score++;
-        document.getElementById("score").innerText = "Score: " + score;
-        document.getElementById("hitSound").play();
-      }
-    });
-  });
-
-  enemies.forEach((e) => {
-    e.style.top = e.offsetTop + 2 + "px";
-
-    if (e.offsetTop > window.innerHeight) {
-      gameOver();
-    }
-  });
-
-  requestAnimationFrame(gameLoop);
-}
-
-gameLoop();
-
+// Game over
 function gameOver() {
-  document.getElementById("gameOverBox").style.display = "block";
-  document.getElementById("finalScore").innerText = "Score: " + score;
+  gameRunning = false;
+  gameOverBox.style.display = "block";
+  finalScore.innerText = "Score: " + score;
 }
 
-// 🔥 Mid popup
-setTimeout(() => {
-  alert("🔥 Want to Earn Money? Click on 'Earn with AI' button!");
-}, 10000);
-
+// Restart
 function restartGame() {
   location.reload();
 }
 
-// ✅ Step 5: Service Worker Register
+// 🔥 Website open function
+function openSite() {
+  window.open("https://aiwithvanshika07.github.io/futurewithai-/", "_blank");
+}
+
+// 🔥 Fix Earn button click
+document.getElementById("earnBtn").addEventListener("click", function(e) {
+  e.stopPropagation();
+  window.open("https://aiwithvanshika07.github.io/futurewithai-/", "_blank");
+});
+
+// PWA Service Worker
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js");
 }
 </script>
 
 </body>
-  </html>
+</html>            

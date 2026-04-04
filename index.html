@@ -1,221 +1,198 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-<meta charset="UTF-8">
-<title>AI Spy Shooter</title>
-<style>
-body {
-    margin: 0;
-    background: black;
-    overflow: hidden;
-    font-family: Arial;
-}
+  <title>AI Spy Shooter</title>
+  <style>
+    body {
+      margin: 0;
+      background: black;
+      overflow: hidden;
+      color: white;
+      font-family: Arial;
+      text-align: center;
+    }
 
-canvas {
-    display: block;
-}
+    canvas {
+      background: black;
+      display: block;
+      margin: auto;
+    }
 
-/* UI Buttons */
-.controls {
-    position: fixed;
-    bottom: 20px;
-    left: 20px;
-}
+    .controls {
+      position: fixed;
+      bottom: 20px;
+      width: 100%;
+    }
 
-button {
-    padding: 10px 15px;
-    margin: 5px;
-    border: none;
-    border-radius: 10px;
-    font-weight: bold;
-    cursor: pointer;
-}
+    button {
+      padding: 10px 15px;
+      margin: 5px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+    }
 
-#earnBtn {
-    background: red;
-    color: white;
-}
-
-#startBtn { background: green; color: white; }
-#pauseBtn { background: orange; }
-#restartBtn { background: blue; color: white; }
-
-#score {
-    position: fixed;
-    top: 10px;
-    left: 10px;
-    color: cyan;
-    font-size: 20px;
-}
-</style>
+    #start { background: green; }
+    #pause { background: orange; }
+    #restart { background: blue; }
+    #earn { background: red; color: white; }
+  </style>
 </head>
 
 <body>
 
-<div id="score">Score: 0</div>
+<h3>Score: <span id="score">0</span></h3>
 
-<canvas id="game"></canvas>
+<canvas id="gameCanvas"></canvas>
 
 <div class="controls">
-    <button id="startBtn">Start</button>
-    <button id="pauseBtn">Pause</button>
-    <button id="restartBtn">Restart</button>
-    <button id="earnBtn">💰 Earn with AI</button>
+  <button id="start" onclick="startGame()">Start</button>
+  <button id="pause" onclick="pauseGame()">Pause</button>
+  <button id="restart" onclick="restartGame()">Restart</button>
+  <button id="earn" onclick="openEarn()">💰 Earn with AI</button>
 </div>
 
-<audio id="shootSound" src="https://www.soundjay.com/buttons/sounds/button-16.mp3"></audio>
-
 <script>
-const canvas = document.getElementById("game");
-const ctx = canvas.getContext("2d");
+let canvas = document.getElementById("gameCanvas");
+let ctx = canvas.getContext("2d");
 
 canvas.width = window.innerWidth;
-canvas.height = window.innerHeight;
+canvas.height = window.innerHeight - 100;
 
-let player = { x: canvas.width/2, y: canvas.height - 60, size: 20 };
+let player = { x: canvas.width/2, y: canvas.height - 50 };
 let bullets = [];
-let targets = [];
+let enemies = [];
 let score = 0;
-let gameRunning = false;
+let running = false;
 
-const shootSound = document.getElementById("shootSound");
-
-// 🎯 CREATE TARGETS
-function createTarget() {
-    let t = {
-        x: Math.random() * canvas.width,
-        y: 0,
-        size: 30,
-        speed: 2 + Math.random() * 2
-    };
-    targets.push(t);
+// Create enemies
+function spawnEnemies() {
+  enemies = [];
+  for(let i=0;i<8;i++){
+    enemies.push({
+      x: Math.random()*canvas.width,
+      y: Math.random()*300,
+      speed: 1 + Math.random()*2
+    });
+  }
 }
 
-// 🔫 SHOOT BULLET
-canvas.addEventListener("click", function(e) {
-    if (!gameRunning) return;
+// Draw player
+function drawPlayer() {
+  ctx.fillStyle = "cyan";
+  ctx.fillRect(player.x, player.y, 15, 15);
+}
 
-    bullets.push({
-        x: player.x,
-        y: player.y,
-        size: 8,
-        speed: 6
+// Draw bullets
+function drawBullets() {
+  ctx.fillStyle = "yellow";
+  bullets.forEach(b => {
+    ctx.fillRect(b.x, b.y, 5, 5);
+  });
+}
+
+// Draw enemies
+function drawEnemies() {
+  ctx.fillStyle = "red";
+  enemies.forEach(e => {
+    ctx.fillRect(e.x, e.y, 15, 15);
+  });
+}
+
+// Shoot bullet (AI direction)
+function shoot() {
+  if(enemies.length === 0) return;
+
+  let target = enemies[Math.floor(Math.random() * enemies.length)];
+  let angle = Math.atan2(target.y - player.y, target.x - player.x);
+
+  bullets.push({
+    x: player.x,
+    y: player.y,
+    dx: Math.cos(angle) * 5,
+    dy: Math.sin(angle) * 5
+  });
+}
+
+// Update game
+function update() {
+  if(!running) return;
+
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  drawPlayer();
+  drawBullets();
+  drawEnemies();
+
+  // Move bullets
+  bullets.forEach((b,i) => {
+    b.x += b.dx;
+    b.y += b.dy;
+
+    enemies.forEach((e,j) => {
+      if(
+        b.x < e.x + 15 &&
+        b.x + 5 > e.x &&
+        b.y < e.y + 15 &&
+        b.y + 5 > e.y
+      ){
+        enemies.splice(j,1);
+        bullets.splice(i,1);
+        score++;
+        document.getElementById("score").innerText = score;
+      }
     });
+  });
 
-    shootSound.currentTime = 0;
-    shootSound.play();
+  // Move enemies (AI feel)
+  enemies.forEach(e => {
+    e.y += e.speed;
+
+    // follow player little bit
+    if(e.x < player.x) e.x += 0.5;
+    else e.x -= 0.5;
+
+    if(e.y > canvas.height){
+      e.y = 0;
+      e.x = Math.random()*canvas.width;
+    }
+  });
+
+  requestAnimationFrame(update);
+}
+
+// Controls
+function startGame() {
+  running = true;
+  spawnEnemies();
+  update();
+  setInterval(shoot, 500);
+}
+
+function pauseGame() {
+  running = false;
+}
+
+function restartGame() {
+  score = 0;
+  bullets = [];
+  spawnEnemies();
+  running = true;
+  document.getElementById("score").innerText = score;
+}
+
+// Earn button (PROMOTION LINK)
+function openEarn() {
+  window.open("https://aiwithvanshika07.github.io/futurewithai-/", "_blank");
+}
+
+// Move player with touch
+window.addEventListener("touchmove", (e)=>{
+  player.x = e.touches[0].clientX;
 });
-
-// 🚀 MOVE BULLETS
-function updateBullets() {
-    bullets.forEach((b, i) => {
-        b.y -= b.speed;
-        if (b.y < 0) bullets.splice(i, 1);
-    });
-}
-
-// 🎯 MOVE TARGETS
-function updateTargets() {
-    targets.forEach((t, i) => {
-        t.y += t.speed;
-
-        if (t.y > canvas.height) {
-            targets.splice(i, 1);
-        }
-    });
-}
-
-// 💥 COLLISION
-function collision() {
-    bullets.forEach((b, bi) => {
-        targets.forEach((t, ti) => {
-            if (
-                b.x < t.x + t.size &&
-                b.x + b.size > t.x &&
-                b.y < t.y + t.size &&
-                b.y + b.size > t.y
-            ) {
-                bullets.splice(bi, 1);
-                targets.splice(ti, 1);
-                score++;
-                document.getElementById("score").innerText = "Score: " + score;
-            }
-        });
-    });
-}
-
-// 🎨 DRAW EVERYTHING
-function draw() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    // Player (AI glow)
-    ctx.fillStyle = "cyan";
-    ctx.shadowBlur = 20;
-    ctx.shadowColor = "cyan";
-    ctx.fillRect(player.x, player.y, player.size, player.size);
-
-    ctx.shadowBlur = 0;
-
-    // Bullets
-    ctx.fillStyle = "yellow";
-    bullets.forEach(b => {
-        ctx.fillRect(b.x, b.y, b.size, b.size);
-    });
-
-    // Targets
-    ctx.fillStyle = "red";
-    targets.forEach(t => {
-        ctx.fillRect(t.x, t.y, t.size, t.size);
-    });
-
-    // AI thinking text
-    ctx.fillStyle = "white";
-    ctx.fillText("AI Thinking...", 20, canvas.height - 20);
-}
-
-// 🔁 GAME LOOP
-function gameLoop() {
-    if (!gameRunning) return;
-
-    updateBullets();
-    updateTargets();
-    collision();
-    draw();
-
-    requestAnimationFrame(gameLoop);
-}
-
-// 🎮 BUTTON CONTROLS
-document.getElementById("startBtn").onclick = () => {
-    gameRunning = true;
-    gameLoop();
-};
-
-document.getElementById("pauseBtn").onclick = () => {
-    gameRunning = false;
-};
-
-document.getElementById("restartBtn").onclick = () => {
-    bullets = [];
-    targets = [];
-    score = 0;
-    document.getElementById("score").innerText = "Score: 0";
-    gameRunning = true;
-    gameLoop();
-};
-
-// 💰 EARN BUTTON (IMPORTANT FIX)
-document.getElementById("earnBtn").addEventListener("click", function(e) {
-    e.stopPropagation();
-    window.open("https://aiwithvanshika07.github.io/futurewithai-/", "_blank");
-});
-
-// ⏱️ AUTO SPAWN TARGETS
-setInterval(() => {
-    if (gameRunning) createTarget();
-}, 1000);
 
 </script>
 
 </body>
-</html>
+    </html>

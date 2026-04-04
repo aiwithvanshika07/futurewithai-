@@ -1,170 +1,169 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Shadow Spy Mission</title>
+  <title>Shadow Spy Mission</title>
+  <style>
+    body {
+      margin: 0;
+      background: black;
+      color: cyan;
+      font-family: Arial;
+      overflow: hidden;
+    }
 
-<style>
-body {
-  margin: 0;
-  background: black;
-  color: #00ffcc;
-  font-family: Arial;
-  overflow: hidden;
-}
+    #player {
+      width: 40px;
+      height: 40px;
+      background: cyan;
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+    }
 
-#gameArea {
-  width: 100vw;
-  height: 100vh;
-  position: relative;
-}
+    .enemy {
+      width: 30px;
+      height: 30px;
+      background: red;
+      position: absolute;
+    }
 
-.player, .enemy {
-  width: 40px;
-  height: 40px;
-  position: absolute;
-}
+    .bullet {
+      width: 5px;
+      height: 10px;
+      background: yellow;
+      position: absolute;
+    }
 
-.player {
-  background: lime;
-  bottom: 20px;
-  left: 50%;
-}
+    #score {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      font-size: 20px;
+    }
 
-.enemy {
-  background: red;
-  top: 0;
-}
+    #promoBtn {
+      position: fixed;
+      bottom: 10px;
+      right: 10px;
+      background: red;
+      color: white;
+      padding: 10px;
+      text-decoration: none;
+    }
 
-#score {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  font-size: 20px;
-}
-
-#mission {
-  position: absolute;
-  top: 40px;
-  left: 10px;
-  font-size: 14px;
-}
-
-#promo {
-  position: absolute;
-  bottom: 20px;
-  left: 20px;
-  background: rgba(0,0,0,0.7);
-  padding: 10px;
-  border: 1px solid #00ffcc;
-}
-</style>
+    #gameOverBox {
+      display: none;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: black;
+      padding: 20px;
+      border: 2px solid cyan;
+      text-align: center;
+    }
+  </style>
 </head>
 
 <body>
 
-<div id="gameArea">
-  <div id="score">Score: 0</div>
-  <div id="mission">Mission: Survive & Destroy Enemies</div>
-  <div id="promo">Visit: https://aiwithvanshika07.github.io/futurewithai-/</div>
+<div id="score">Score: 0</div>
+<div id="player"></div>
 
-  <div class="player" id="player"></div>
+<a id="promoBtn" href="https://aiwithvanshika07.github.io/futurewithai-/" target="_blank">
+  🔐 Spy Tools
+</a>
+
+<div id="gameOverBox">
+  <h2>Mission Failed ❌</h2>
+  <p id="finalScore"></p>
+  <a href="https://aiwithvanshika07.github.io/futurewithai-/" target="_blank">
+    🚀 Unlock Secret AI Tools
+  </a>
+  <br><br>
+  <button onclick="restartGame()">Restart</button>
 </div>
 
-<audio id="shootSound" src="https://www.soundjay.com/button/beep-07.wav"></audio>
-<audio id="hitSound" src="https://www.soundjay.com/button/beep-10.wav"></audio>
+<audio id="shootSound" src="https://www.soundjay.com/button/sounds/button-16.mp3"></audio>
+<audio id="hitSound" src="https://www.soundjay.com/button/sounds/button-10.mp3"></audio>
 
 <script>
 let player = document.getElementById("player");
-let gameArea = document.getElementById("gameArea");
-let scoreDisplay = document.getElementById("score");
-
 let score = 0;
-let playerX = window.innerWidth / 2;
-
-document.addEventListener("touchmove", (e) => {
-  playerX = e.touches[0].clientX;
-  player.style.left = playerX + "px";
-});
+let enemies = [];
+let bullets = [];
 
 document.addEventListener("mousemove", (e) => {
-  playerX = e.clientX;
-  player.style.left = playerX + "px";
+  player.style.left = e.clientX + "px";
 });
 
-// SHOOT BULLET
-document.addEventListener("click", () => {
-  let bullet = document.createElement("div");
-  bullet.style.width = "5px";
-  bullet.style.height = "15px";
-  bullet.style.background = "yellow";
-  bullet.style.position = "absolute";
-  bullet.style.left = player.offsetLeft + 18 + "px";
-  bullet.style.bottom = "60px";
+document.addEventListener("click", shoot);
 
-  gameArea.appendChild(bullet);
+function shoot() {
+  let bullet = document.createElement("div");
+  bullet.classList.add("bullet");
+  bullet.style.left = player.offsetLeft + 18 + "px";
+  bullet.style.top = player.offsetTop + "px";
+  document.body.appendChild(bullet);
+  bullets.push(bullet);
 
   document.getElementById("shootSound").play();
+}
 
-  let interval = setInterval(() => {
-    bullet.style.bottom = (parseInt(bullet.style.bottom) + 10) + "px";
-
-    let enemies = document.querySelectorAll(".enemy");
-
-    enemies.forEach(enemy => {
-      if (bullet.offsetTop < enemy.offsetTop + 40 &&
-          bullet.offsetLeft > enemy.offsetLeft &&
-          bullet.offsetLeft < enemy.offsetLeft + 40) {
-
-        enemy.remove();
-        bullet.remove();
-        score += 10;
-        scoreDisplay.innerText = "Score: " + score;
-        document.getElementById("hitSound").play();
-        clearInterval(interval);
-      }
-    });
-
-    if (bullet.offsetTop < 0) {
-      bullet.remove();
-      clearInterval(interval);
-    }
-
-  }, 30);
-});
-
-// ENEMY SPAWN (AI effect)
 function spawnEnemy() {
   let enemy = document.createElement("div");
   enemy.classList.add("enemy");
   enemy.style.left = Math.random() * window.innerWidth + "px";
-
-  gameArea.appendChild(enemy);
-
-  let speed = 2 + Math.random() * 3;
-
-  let move = setInterval(() => {
-    enemy.style.top = (enemy.offsetTop + speed) + "px";
-
-    // AI: follow player slightly
-    if (enemy.offsetLeft < player.offsetLeft) {
-      enemy.style.left = (enemy.offsetLeft + 1) + "px";
-    } else {
-      enemy.style.left = (enemy.offsetLeft - 1) + "px";
-    }
-
-    // GAME OVER
-    if (enemy.offsetTop > window.innerHeight) {
-      alert("Mission Failed! Score: " + score);
-      location.reload();
-    }
-
-  }, 30);
+  enemy.style.top = "0px";
+  document.body.appendChild(enemy);
+  enemies.push(enemy);
 }
 
-setInterval(spawnEnemy, 1500);
+setInterval(spawnEnemy, 1000);
 
+function gameLoop() {
+  bullets.forEach((b, bi) => {
+    b.style.top = b.offsetTop - 5 + "px";
+
+    enemies.forEach((e, ei) => {
+      if (
+        b.offsetTop < e.offsetTop + 30 &&
+        b.offsetLeft < e.offsetLeft + 30 &&
+        b.offsetLeft + 5 > e.offsetLeft
+      ) {
+        e.remove();
+        b.remove();
+        enemies.splice(ei, 1);
+        bullets.splice(bi, 1);
+
+        score++;
+        document.getElementById("score").innerText = "Score: " + score;
+        document.getElementById("hitSound").play();
+      }
+    });
+  });
+
+  enemies.forEach((e) => {
+    e.style.top = e.offsetTop + 2 + "px";
+
+    if (e.offsetTop > window.innerHeight) {
+      gameOver();
+    }
+  });
+
+  requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+
+function gameOver() {
+  document.getElementById("gameOverBox").style.display = "block";
+  document.getElementById("finalScore").innerText = "Score: " + score;
+}
+
+function restartGame() {
+  location.reload();
+}
 </script>
 
 </body>

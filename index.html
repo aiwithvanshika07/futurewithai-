@@ -1,56 +1,51 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Shadow Spy Mission</title>
-
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#000000">
-<meta name="mobile-web-app-capable" content="yes">
-
+<title>AI Spy Shooter</title>
 <style>
 body {
-  margin: 0;
-  background: black;
-  color: cyan;
-  font-family: Arial;
-  overflow: hidden;
+    margin: 0;
+    background: black;
+    overflow: hidden;
+    font-family: Arial;
 }
 
-#player {
-  width: 40px;
-  height: 40px;
-  background: cyan;
-  position: absolute;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
+canvas {
+    display: block;
 }
 
-.enemy {
-  width: 30px;
-  height: 30px;
-  background: red;
-  position: absolute;
+/* UI Buttons */
+.controls {
+    position: fixed;
+    bottom: 20px;
+    left: 20px;
 }
+
+button {
+    padding: 10px 15px;
+    margin: 5px;
+    border: none;
+    border-radius: 10px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+#earnBtn {
+    background: red;
+    color: white;
+}
+
+#startBtn { background: green; color: white; }
+#pauseBtn { background: orange; }
+#restartBtn { background: blue; color: white; }
 
 #score {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  font-size: 20px;
-}
-
-#gameOver {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  border: 2px solid cyan;
-  padding: 20px;
-  display: none;
-  text-align: center;
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    color: cyan;
+    font-size: 20px;
 }
 </style>
 </head>
@@ -58,114 +53,169 @@ body {
 <body>
 
 <div id="score">Score: 0</div>
-<div id="player"></div>
-<div id="gameOver">
-  <h2>Mission Failed ❌</h2>
-  <p id="finalScore"></p>
-  <p>🎯 Want to Earn Online?</p>
-  <p>Get Secret AI Tools & Start Earning 💰</p>
-  <button onclick="openSite()">👉 CLICK HERE</button><br><br>
-  <button onclick="restartGame()">Restart</button>
+
+<canvas id="game"></canvas>
+
+<div class="controls">
+    <button id="startBtn">Start</button>
+    <button id="pauseBtn">Pause</button>
+    <button id="restartBtn">Restart</button>
+    <button id="earnBtn">💰 Earn with AI</button>
 </div>
 
-<!-- 🔥 Earn Button -->
-<button id="earnBtn" style="
-position: fixed;
-bottom: 20px;
-right: 20px;
-padding: 12px 20px;
-background: red;
-color: white;
-border: none;
-border-radius: 10px;
-font-size: 16px;
-z-index: 9999;
-cursor: pointer;">
-💰 Earn with AI
-</button>
+<audio id="shootSound" src="https://www.soundjay.com/buttons/sounds/button-16.mp3"></audio>
 
 <script>
-let player = document.getElementById("player");
-let scoreEl = document.getElementById("score");
-let gameOverBox = document.getElementById("gameOver");
-let finalScore = document.getElementById("finalScore");
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
 
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let player = { x: canvas.width/2, y: canvas.height - 60, size: 20 };
+let bullets = [];
+let targets = [];
 let score = 0;
-let gameRunning = true;
+let gameRunning = false;
 
-// Player move
-document.addEventListener("touchmove", (e) => {
-  let x = e.touches[0].clientX;
-  player.style.left = x + "px";
+const shootSound = document.getElementById("shootSound");
+
+// 🎯 CREATE TARGETS
+function createTarget() {
+    let t = {
+        x: Math.random() * canvas.width,
+        y: 0,
+        size: 30,
+        speed: 2 + Math.random() * 2
+    };
+    targets.push(t);
+}
+
+// 🔫 SHOOT BULLET
+canvas.addEventListener("click", function(e) {
+    if (!gameRunning) return;
+
+    bullets.push({
+        x: player.x,
+        y: player.y,
+        size: 8,
+        speed: 6
+    });
+
+    shootSound.currentTime = 0;
+    shootSound.play();
 });
 
-// Enemy spawn
-function spawnEnemy() {
-  if (!gameRunning) return;
-
-  let enemy = document.createElement("div");
-  enemy.classList.add("enemy");
-  enemy.style.left = Math.random() * window.innerWidth + "px";
-  enemy.style.top = "0px";
-  document.body.appendChild(enemy);
-
-  let fall = setInterval(() => {
-    if (!gameRunning) {
-      clearInterval(fall);
-      enemy.remove();
-      return;
-    }
-
-    enemy.style.top = enemy.offsetTop + 5 + "px";
-
-    // Collision
-    if (
-      enemy.offsetTop > window.innerHeight - 60 &&
-      Math.abs(enemy.offsetLeft - player.offsetLeft) < 40
-    ) {
-      gameOver();
-    }
-
-    // Score
-    if (enemy.offsetTop > window.innerHeight) {
-      score++;
-      scoreEl.innerText = "Score: " + score;
-      enemy.remove();
-      clearInterval(fall);
-    }
-  }, 30);
+// 🚀 MOVE BULLETS
+function updateBullets() {
+    bullets.forEach((b, i) => {
+        b.y -= b.speed;
+        if (b.y < 0) bullets.splice(i, 1);
+    });
 }
 
-setInterval(spawnEnemy, 1000);
+// 🎯 MOVE TARGETS
+function updateTargets() {
+    targets.forEach((t, i) => {
+        t.y += t.speed;
 
-// Game over
-function gameOver() {
-  gameRunning = false;
-  gameOverBox.style.display = "block";
-  finalScore.innerText = "Score: " + score;
+        if (t.y > canvas.height) {
+            targets.splice(i, 1);
+        }
+    });
 }
 
-// Restart
-function restartGame() {
-  location.reload();
+// 💥 COLLISION
+function collision() {
+    bullets.forEach((b, bi) => {
+        targets.forEach((t, ti) => {
+            if (
+                b.x < t.x + t.size &&
+                b.x + b.size > t.x &&
+                b.y < t.y + t.size &&
+                b.y + b.size > t.y
+            ) {
+                bullets.splice(bi, 1);
+                targets.splice(ti, 1);
+                score++;
+                document.getElementById("score").innerText = "Score: " + score;
+            }
+        });
+    });
 }
 
-// 🔥 Website open function
-function openSite() {
-  window.open("https://aiwithvanshika07.github.io/futurewithai-/", "_blank");
+// 🎨 DRAW EVERYTHING
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Player (AI glow)
+    ctx.fillStyle = "cyan";
+    ctx.shadowBlur = 20;
+    ctx.shadowColor = "cyan";
+    ctx.fillRect(player.x, player.y, player.size, player.size);
+
+    ctx.shadowBlur = 0;
+
+    // Bullets
+    ctx.fillStyle = "yellow";
+    bullets.forEach(b => {
+        ctx.fillRect(b.x, b.y, b.size, b.size);
+    });
+
+    // Targets
+    ctx.fillStyle = "red";
+    targets.forEach(t => {
+        ctx.fillRect(t.x, t.y, t.size, t.size);
+    });
+
+    // AI thinking text
+    ctx.fillStyle = "white";
+    ctx.fillText("AI Thinking...", 20, canvas.height - 20);
 }
 
-// 🔥 Fix Earn button click
+// 🔁 GAME LOOP
+function gameLoop() {
+    if (!gameRunning) return;
+
+    updateBullets();
+    updateTargets();
+    collision();
+    draw();
+
+    requestAnimationFrame(gameLoop);
+}
+
+// 🎮 BUTTON CONTROLS
+document.getElementById("startBtn").onclick = () => {
+    gameRunning = true;
+    gameLoop();
+};
+
+document.getElementById("pauseBtn").onclick = () => {
+    gameRunning = false;
+};
+
+document.getElementById("restartBtn").onclick = () => {
+    bullets = [];
+    targets = [];
+    score = 0;
+    document.getElementById("score").innerText = "Score: 0";
+    gameRunning = true;
+    gameLoop();
+};
+
+// 💰 EARN BUTTON (IMPORTANT FIX)
 document.getElementById("earnBtn").addEventListener("click", function(e) {
-  e.stopPropagation();
-  window.open("https://aiwithvanshika07.github.io/futurewithai-/", "_blank");
+    e.stopPropagation();
+    window.open("https://aiwithvanshika07.github.io/futurewithai-/", "_blank");
 });
 
-// PWA Service Worker
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js");
-}
+// ⏱️ AUTO SPAWN TARGETS
+setInterval(() => {
+    if (gameRunning) createTarget();
+}, 1000);
+
 </script>
 
 </body>
-</html>            
+</html>
